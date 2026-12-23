@@ -1,7 +1,21 @@
 (() => {
   "use strict";
 
-  const API_BASE = "https://mansik-santulan-score.onrender.com";
+  // Where to send predictions:
+  // - page served by the FastAPI app itself (local :2200 or Render) -> same origin
+  // - page opened as a file or from another local server            -> local API on :2200
+  // - page on any other static host                                 -> hosted API
+  const HOSTED_API = "https://mansik-santulan-score.onrender.com";
+  const LOCAL_API = "http://127.0.0.1:2200";
+  const API_BASE = (() => {
+    if (window.API_BASE) return window.API_BASE;
+    const { protocol, hostname, port } = window.location;
+    if (protocol === "file:") return LOCAL_API;
+    const isLocal = hostname === "localhost" || hostname === "127.0.0.1";
+    if (isLocal) return port === "2200" ? "" : LOCAL_API;
+    if (hostname.endsWith(".onrender.com")) return "";
+    return HOSTED_API;
+  })();
 
   const form = document.getElementById("predict-form");
   const submitBtn = document.getElementById("submit-btn");
@@ -53,8 +67,12 @@
   const stressHiddenInput = document.getElementById("stress_level");
   segGroup.querySelectorAll(".seg-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      segGroup.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+      segGroup.querySelectorAll(".seg-btn").forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-checked", "false");
+      });
       btn.classList.add("active");
+      btn.setAttribute("aria-checked", "true");
       stressHiddenInput.value = btn.dataset.value;
       clearFieldError(stressHiddenInput);
     });
@@ -97,7 +115,7 @@
     const numericChecks = [
       ["age", 10, 100],
       ["avg_daily_usage_hours", 0, 24],
-      ["daily_unlocks", 0, Infinity],
+      ["daily_unlocks", 0, 2000],
       ["study_hours", 0, 24],
       ["physical_activity_hours", 0, 24],
       ["sleep_hours_per_night", 0, 24],
@@ -109,7 +127,7 @@
       if (val === "" || val === null || Number.isNaN(val)) {
         errors.push([input, "This field is required."]);
       } else if (val < min || val > max) {
-        errors.push([input, `Must be between ${min} and ${max === Infinity ? "0+" : max}.`]);
+        errors.push([input, `Must be between ${min} and ${max}.`]);
       }
     });
 
@@ -122,6 +140,13 @@
 
     if (!payload.stress_level) {
       errors.push([stressHiddenInput, "Pick a stress level."]);
+    }
+
+    const hourKeys = ["avg_daily_usage_hours", "study_hours", "physical_activity_hours", "sleep_hours_per_night"];
+    const totalHours = hourKeys.reduce((sum, k) => sum + (Number.isFinite(payload[k]) ? payload[k] : 0), 0);
+    if (errors.length === 0 && totalHours > 24) {
+      errors.push([document.getElementById("sleep_hours_per_night"),
+        `Screen time, study, activity and sleep add up to ${+totalHours.toFixed(1)} hrs — more than a day.`]);
     }
 
     return errors;
@@ -237,7 +262,8 @@
 
     if (clientErrors.length > 0) {
       clientErrors.forEach(([input, msg]) => input && setFieldError(input, msg));
-      clientErrors[0][0]?.focus?.();
+      const first = clientErrors[0][0];
+      (first === stressHiddenInput ? segGroup.querySelector(".seg-btn") : first)?.focus?.();
       return;
     }
 
@@ -267,6 +293,10 @@
         let detailMsg = `The API responded with status ${res.status}.`;
         const body = await res.json().catch(() => null);
         if (body && typeof body.detail === "string") detailMsg = body.detail;
+        if (res.status === 400) {
+          renderError("Check your inputs", detailMsg);
+          return;
+        }
         renderError("Prediction failed", detailMsg);
         return;
       }
@@ -281,7 +311,7 @@
     } catch (err) {
       renderError(
         "Can't reach the server",
-        `Couldn't connect to ${API_BASE}. Make sure the backend is running (uvicorn main:app --port 2200 --reload) and reachable from this page.`
+        `Couldn't connect to ${API_BASE || window.location.origin}. The server may be waking up (free hosting sleeps when idle) — wait a moment and try again.`
       );
     } finally {
       setSubmitting(false);

@@ -160,7 +160,10 @@ legend {
   gap: 10px;
   padding: 0;
   margin-bottom: 18px;
+  float: left;
+  width: 100%;
 }
+legend + * { clear: both; }
 
 .legend-index {
   font-family: var(--font-mono);
@@ -185,7 +188,7 @@ legend {
 .field { display: flex; flex-direction: column; gap: 6px; position: relative; }
 .field-span { grid-column: 1 / -1; }
 
-label {
+label, .label {
   font-size: 13px;
   font-weight: 600;
   color: var(--ink-soft);
@@ -278,6 +281,8 @@ input:invalid:not(:placeholder-shown):not(:focus) {
   cursor: pointer;
   transition: all 0.15s ease;
 }
+.seg-btn:focus-visible, .submit-btn:focus-visible, .reset-btn:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.field.field-error .segmented .seg-btn { border-color: var(--coral); }
 .seg-btn:hover { border-color: #B9C6B7; color: var(--ink); }
 .seg-btn.active {
   background: var(--pine);
@@ -291,7 +296,7 @@ input:invalid:not(:placeholder-shown):not(:focus) {
 .form-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 16px;
   padding-top: 20px;
 }
@@ -349,6 +354,7 @@ input:invalid:not(:placeholder-shown):not(:focus) {
 .result-inner {
   width: 100%;
   padding: 40px 32px;
+  justify-content: center;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -357,6 +363,7 @@ input:invalid:not(:placeholder-shown):not(:focus) {
 }
 
 .state { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.state[hidden] { display: none; }
 
 /* gauge */
 .gauge { width: 100%; max-width: 260px; overflow: visible; margin-bottom: 8px; }
@@ -385,6 +392,7 @@ input:invalid:not(:placeholder-shown):not(:focus) {
   color: #EAF3EE;
   margin: 8px 0 4px;
 }
+.idle-note { font-size: 11.5px; color: rgba(234,243,238,0.5); margin: 14px 0 0; }
 .idle-copy {
   font-size: 13.5px;
   color: rgba(234,243,238,0.65);
@@ -493,7 +501,8 @@ input:invalid:not(:placeholder-shown):not(:focus) {
 .error-copy {
   font-size: 13px;
   color: rgba(234,243,238,0.7);
-  max-width: 250px;
+  max-width: 280px;
+  overflow-wrap: anywhere;
   margin: 0 0 22px;
 }
 

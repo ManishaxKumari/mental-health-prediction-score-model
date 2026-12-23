@@ -236,34 +236,21 @@ venv\Scripts\Activate.ps1       # Windows PowerShell
 
 ```bash
 pip install -r requirements.txt
-pip install scikit-learn==1.9.0
 ```
 
-> The second command matters. The model was saved with scikit-learn 1.9.0 and **fails to load in 1.10.0**. To fix this permanently, change `scikit-learn` to `scikit-learn==1.9.0` in `requirements.txt`.
+> All versions are pinned. The model was saved with scikit-learn 1.9.0 and fails to load in other versions, so keep that pin. The notebook also needs `matplotlib` and `seaborn`.
 
-### 2. Start the API
+### 2. Run the app
 
 ```bash
 uvicorn main:app --port 2200 --reload
 ```
 
-Interactive docs: <http://127.0.0.1:2200/docs>
+The API also serves the web page. Open <http://127.0.0.1:2200> for the app and <http://127.0.0.1:2200/docs> for the interactive API docs.
 
-### 3. Open the web page
+### 3. Serve the page separately (optional)
 
-To use your local API, change this line in `script.js`:
-
-```javascript
-const API_BASE = "http://127.0.0.1:2200";
-```
-
-In a second terminal:
-
-```bash
-python -m http.server 5500
-```
-
-Open <http://127.0.0.1:5500>.
+`script.js` picks the API automatically: the same server when the page comes from FastAPI, `http://127.0.0.1:2200` when opened as a file or from another local server, and the hosted Render API from any other host. Set `window.API_BASE` before `script.js` loads to override it.
 
 ### 4. Retrain (optional)
 
@@ -278,7 +265,8 @@ Run all cells except the final `pip install` cell. This overwrites `Mental_Healt
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/` | Welcome message |
+| `GET` | `/` | Web page |
+| `GET` | `/health` | Health check |
 | `POST` | `/predict` | Predict a score |
 | `GET` | `/docs` | Interactive documentation |
 
@@ -291,7 +279,7 @@ Run all cells except the final `pip install` cell. This overwrites `Mental_Healt
 | `most_used_platform` | string | `Facebook`, `LinkedIn`, `Instagram`, `Snapchat`, `Twitter`, `YouTube`, `TikTok`, `LINE`, `KakaoTalk`, `VKontakte`, `WhatsApp`, `WeChat` |
 | `purpose_of_use` | string | `Networking`, `Education`, `Entertainment`, `News` |
 | `avg_daily_usage_hours` | number | 0 to 24 |
-| `daily_unlocks` | integer | 0 or more |
+| `daily_unlocks` | integer | 0 to 2000 |
 | `study_hours` | number | 0 to 24 |
 | `physical_activity_hours` | number | 0 to 24 |
 | `sleep_hours_per_night` | number | 0 to 24 |
@@ -322,20 +310,24 @@ curl -X POST http://127.0.0.1:2200/predict \
 { "predicted_mental_health_score": 6.0 }
 ```
 
-Invalid input returns `422` with the field name and reason.
+Invalid input returns `422` with the field name and reason. If usage, study, activity and sleep hours add up to more than 24, the API returns `400`.
+
+Country matching ignores case and accepts common names such as `United States` or `United Kingdom`.
 
 ## Deployment
 
-**API on Render**
+**Render (API and page together).** `render.yaml` describes the service. In Render, choose **New → Blueprint**, pick this repository, and apply. Or create a Web Service by hand:
 
 | Setting | Value |
 |---|---|
 | Build command | `pip install -r requirements.txt` |
 | Start command | `uvicorn main:app --host 0.0.0.0 --port $PORT` |
+| Health check path | `/health` |
+| `PYTHON_VERSION` | `3.12.4` |
 
-Pin `scikit-learn==1.9.0` in `requirements.txt` first, or the next build can fail. On a free plan, the first request after an idle period may be slow.
+On a free plan, the first request after an idle period may take up to a minute.
 
-**Frontend:** host `index.html`, `style.css` and `script.js` on any static host, and set `API_BASE` to the API's URL.
+**Frontend elsewhere (optional):** host `index.html`, `style.css` and `script.js` on any static host. They call the Render API by default.
 
 ## Project structure
 
@@ -350,6 +342,7 @@ mental-health-prediction-score-model/
 ├── script.js                     # Validation, API call, gauge
 ├── ML Project.html               # Project build checklist
 ├── settings.json                 # Editor setting
+├── render.yaml                   # Render deploy blueprint
 └── requirements.txt
 ```
 
@@ -357,26 +350,23 @@ mental-health-prediction-score-model/
 
 **Model and data**
 - The data covers ages 18 to 24, but the API accepts 10 to 100. Predictions outside the training range are unreliable.
-- Hours are checked one by one, so 20 hours each of usage, study and sleep is accepted.
 - Near-duplicate student profiles make the test scores optimistic, as explained in [Model results](#model-results).
 - The repository does not document where the data came from or how the score was measured.
 - There is no fairness check across gender or country.
 - The score has no confidence range.
 
 **Application**
-- `.state { display: flex; }` in `style.css` overrides the `hidden` attribute, so the idle, loading, result and error panels all show together. Fix: add `.state[hidden] { display: none; }`.
-- `script.js` expects an element with the id `error-label` that is missing from `index.html`, so error messages do not appear. Fix: add `<p id="error-label"></p>` above `error-copy`.
-- Country matching is case-sensitive: `india` is treated as `Other`.
 - CORS allows every origin, and there is no rate limiting.
 - There are no automated tests.
 
 ## Roadmap
 
-- [ ] Pin all dependency versions
-- [ ] Fix the two display bugs above
+- [x] Pin all dependency versions
+- [x] Fix the panel and error-label display bugs
 - [ ] Limit inputs to the training range, or warn outside it
 - [ ] Evaluate with grouped cross-validation
 - [ ] Explain each prediction with SHAP
 - [ ] Try gradient boosting
-- [ ] Add a `/health` route and API tests
+- [x] Add a `/health` route
+- [ ] Add API tests
 - [ ] Document the data source

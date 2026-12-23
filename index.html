@@ -33,7 +33,7 @@
           <div class="field">
             <label for="age">Age</label>
             <input type="number" id="age" name="age" min="10" max="100" step="1" required placeholder="e.g. 21" />
-            <span class="hint">10–100</span>
+            <span class="hint">Best for ages 18–24</span>
             <span class="error-msg" data-for="age"></span>
           </div>
           <div class="field">
@@ -118,7 +118,7 @@
           </div>
           <div class="field">
             <label for="daily_unlocks">Daily phone unlocks</label>
-            <input type="number" id="daily_unlocks" name="daily_unlocks" min="0" step="1" required placeholder="e.g. 60" />
+            <input type="number" id="daily_unlocks" name="daily_unlocks" min="0" max="2000" step="1" required placeholder="e.g. 60" />
             <span class="error-msg" data-for="daily_unlocks"></span>
           </div>
         </div>
@@ -152,12 +152,12 @@
             <span class="error-msg" data-for="sleep_hours_per_night"></span>
           </div>
           <div class="field field-span">
-            <label for="stress_level">Perceived stress level</label>
-            <div class="segmented" id="stress_level_group" data-name="stress_level">
-              <button type="button" class="seg-btn" data-value="Low">Low</button>
-              <button type="button" class="seg-btn" data-value="Medium">Medium</button>
-              <button type="button" class="seg-btn" data-value="High">High</button>
-              <button type="button" class="seg-btn" data-value="Very High">Very High</button>
+            <span class="label" id="stress_level_label">Perceived stress level</span>
+            <div class="segmented" id="stress_level_group" data-name="stress_level" role="radiogroup" aria-labelledby="stress_level_label">
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="Low">Low</button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="Medium">Medium</button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="High">High</button>
+              <button type="button" class="seg-btn" role="radio" aria-checked="false" data-value="Very High">Very High</button>
             </div>
             <input type="hidden" id="stress_level" name="stress_level" required />
             <span class="error-msg" data-for="stress_level"></span>
@@ -175,16 +175,17 @@
   </section>
 
   <!-- RESULT PANEL -->
-  <aside class="panel result-panel" aria-live="polite">
+  <aside class="panel result-panel" aria-live="polite" aria-label="Prediction result">
     <div class="result-inner" id="result-inner">
 
       <div class="state state-idle" id="state-idle">
         <svg class="gauge gauge-idle" viewBox="0 0 240 160" aria-hidden="true">
-          <path class="gauge-track" d="M 30 140 A 100 100 0 0 1 210 140" />
+          <path class="gauge-track" d="M 20 140 A 100 100 0 0 1 220 140" />
           <g class="gauge-ticks"></g>
         </svg>
         <p class="idle-label">Your score will appear here</p>
         <p class="idle-copy">Fill in the form and submit to generate a predicted mental health score from 0–10.</p>
+        <p class="idle-note">Not a diagnosis — an estimate from survey data.</p>
       </div>
 
       <div class="state state-loading" id="state-loading" hidden>
@@ -202,8 +203,8 @@
               <stop offset="100%" stop-color="#4C9A78"/>
             </linearGradient>
           </defs>
-          <path class="gauge-track" d="M 30 140 A 100 100 0 0 1 210 140" />
-          <path class="gauge-fill" id="gauge-fill" d="M 30 140 A 100 100 0 0 1 210 140" />
+          <path class="gauge-track" d="M 20 140 A 100 100 0 0 1 220 140" />
+          <path class="gauge-fill" id="gauge-fill" d="M 20 140 A 100 100 0 0 1 220 140" />
           <g class="gauge-ticks"></g>
           <circle class="gauge-needle-hub" cx="120" cy="140" r="5" />
         </svg>
@@ -218,6 +219,7 @@
 
       <div class="state state-error" id="state-error" hidden>
         <div class="error-icon" aria-hidden="true">!</div>
+        <p class="error-label" id="error-label"></p>
         <p class="error-copy" id="error-copy"></p>
         <button type="button" class="reset-btn" id="error-retry-btn">Try again</button>
       </div>
