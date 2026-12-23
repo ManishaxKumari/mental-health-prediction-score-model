@@ -9,6 +9,8 @@
 
 > **⚠️ Not a medical tool.** This is an educational project. The score is a statistical estimate from survey-style data, not a diagnosis. If you are struggling, please talk to someone you trust or a qualified professional.
 
+dataset: https://www.kaggle.com/datasets/shivasingh4945/student-social-media-and-mental-health-impact
+
 ## Contents
 
 - [Overview](#overview)
